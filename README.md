@@ -15,7 +15,7 @@ No build step required. No dependencies. No framework. Just a single `<script>` 
 Inspired by [pjax](https://github.com/defunkt/jquery-pjax), [Turbo](https://turbo.hotwired.dev/) and [HTMX](https://htmx.org/), µJS aims to be simpler and lighter while covering the most common use cases.
 
 - 🚀 **Fast** — Prefetch on hover, no full page reload, progress bar
-- 🪶 **Lightweight** — Single file, ~5 KB gzipped, zero dependencies
+- 🪶 **Lightweight** — Single file, ~7 KB gzipped, zero dependencies
 - 🔌 **Drop-in** — Works with any backend (PHP, Python, Ruby, Go…), no server-side changes needed
 - 🧩 **Patch mode** — Update multiple page fragments in a single request
 - 🎯 **Triggers** — Any element, any event: live search, polling, focus actions
@@ -44,6 +44,7 @@ Inspired by [pjax](https://github.com/defunkt/jquery-pjax), [Turbo](https://turb
 - [Scripts](#scripts)
 - [Progress bar](#progress-bar)
 - [Events](#events)
+- [Error handling](#error-handling)
 - [Attributes reference](#attributes-reference)
 - [Configuration reference](#configuration-reference)
 - [Programmatic API](#programmatic-api)
@@ -55,14 +56,14 @@ Inspired by [pjax](https://github.com/defunkt/jquery-pjax), [Turbo](https://turb
 
 ### Via `<script>` tag (recommended)
 
-Place the scripts at the end of `<body>`, after all your HTML content. This ensures the DOM is ready when µJS initializes.
+Place the scripts in the `<head>`, so that they are executed only once. Scripts of the `<body>` are executed again on each navigation (see [Scripts](#scripts)). µJS waits for the DOM to be ready when needed.
 
 ```html
-<body>
-    <!-- your content -->
+<head>
+    <!-- your metadata and stylesheets -->
     <script src="/path/to/mu.min.js"></script>
     <script>mu.init();</script>
-</body>
+</head>
 ```
 
 ### Via CDN
@@ -99,6 +100,15 @@ With [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Securi
 npm install @digicreon/mujs
 ```
 
+Then import it in your JavaScript:
+
+```javascript
+import mu from "@digicreon/mujs";
+mu.init();
+```
+
+The package contains a classic script (`dist/mu.min.js`, which defines the global variable `mu`) and an ES module (`dist/mu.mjs`).
+
 
 ## Quick start
 
@@ -111,6 +121,8 @@ After calling `mu.init()`, all same-origin links are automatically intercepted. 
 <html>
 <head>
     <title>My site</title>
+    <script src="/path/to/mu.min.js"></script>
+    <script>mu.init();</script>
 </head>
 <body>
     <!-- These links are automatically handled by µJS -->
@@ -135,12 +147,11 @@ After calling `mu.init()`, all same-origin links are automatically intercepted. 
 
     <!-- This link is NOT handled (explicitly disabled) -->
     <a href="/page" mu-disabled>Disabled link</a>
-
-    <script src="/path/to/mu.min.js"></script>
-    <script>mu.init();</script>
 </body>
 </html>
 ```
+
+Clicks and submissions already handled by another script (which called `preventDefault()`) are ignored. Links to documents that are not HTML pages (PDF, images, downloads...) are loaded by the browser.
 
 To replace only a fragment of the page instead of the whole body:
 
@@ -166,6 +177,8 @@ The `mu-mode` attribute controls how fetched content is injected into the page. 
 | `remove` | Remove the target node (source is ignored). |
 | `none` | Do nothing to the DOM (events are still fired). |
 | `patch` | Process multiple targeted fragments (see [Patch mode](#patch-mode)). |
+
+If the source is the `<body>` (default), its content is inserted, not the `<body>` element itself.
 
 Example:
 
@@ -227,11 +240,11 @@ By default, patch mode does not modify browser history. To add the URL to histor
 
 ## Forms
 
-µJS intercepts form submissions. HTML5 validation (`reportValidity()`) is checked before any request. When a form has multiple submit buttons with different `name`/`value` attributes, µJS includes the clicked button's data in the submission.
+µJS intercepts form submissions. HTML5 validation (`reportValidity()`) is checked before any request. When a form has multiple submit buttons with different `name`/`value` attributes, µJS includes the clicked button's data in the submission. The `formaction`, `formmethod`, `formenctype` and `formnovalidate` attributes of the button are respected; a button with `formtarget` is left to the browser.
 
 ### GET forms
 
-Data is serialized as a query string. Behaves like a link.
+Data is serialized as a query string. Behaves like a link. As browsers do, µJS replaces the query string of the `action` attribute; the one of `mu-url` is kept.
 
 ```html
 <form action="/search" method="get" mu-target="#results" mu-source="#results">
@@ -292,6 +305,10 @@ Server response:
 
 The new comment is appended to the list, and the form is replaced with a blank version.
 
+### Validation errors
+
+When the server answers to a non-GET form with an error status (like `422 Unprocessable Content`) and an HTML content, this content is displayed as usual, according to the mode, target and source of the form. If the page doesn't contain the expected source, the whole body is replaced. See [Error handling](#error-handling).
+
 ### Custom validation
 
 ```html
@@ -337,6 +354,7 @@ Supported values: `get`, `post`, `put`, `patch`, `delete`, `sse`.
 
 | Header | Value | Sent when |
 |---|---|---|
+| `Accept` | `text/html, application/xhtml+xml, */*;q=0.1` | Always |
 | `X-Requested-With` | `XMLHttpRequest` | Always |
 | `X-Mu-Mode` | Current injection mode | Always |
 | `X-Mu-Method` | HTTP method (`POST`, `PUT`, `PATCH`, `DELETE`) | Non-GET requests only |
@@ -425,6 +443,10 @@ Use `mu-debounce` to delay the fetch until the user stops interacting:
        mu-url="/search" mu-target="#results" mu-mode="update">
 ```
 
+### Fields
+
+The value of a field (`<input>`, `<textarea>`, `<select>`) that has a `name` is sent with the request. If the field is in a form, all the data of the form are sent. If a field triggers several requests, a late response never overwrites a more recent one.
+
 > **Note:** Triggers other than `click` and `submit` default to no browser history entry and no scroll (`mu-history="false"`, `mu-scroll="false"`).
 
 
@@ -496,7 +518,7 @@ When the user navigates with the browser's back/forward buttons, µJS automatica
 
 When enabled (default), µJS fetches the target page when the user hovers over a link, before they click. A 50ms delay filters accidental hover-throughs (mouse passing over a link without intent to click). This saves ~100-300ms of perceived loading time.
 
-The prefetch cache stores one entry per URL and is consumed on click. Prefetch only applies to GET requests — elements with `mu-method="post"`, `put`, `patch`, `delete` or `sse` are never prefetched.
+The prefetch cache stores one entry per URL and mode. Responses are reused for a short time (`prefetchTtl` option, 3 seconds by default), and the cache is emptied by any non-GET request. Prefetch only applies to GET requests — elements with `mu-method="post"`, `put`, `patch`, `delete` or `sse` are never prefetched.
 
 ```html
 <!-- Disable prefetch on a specific link -->
@@ -613,7 +635,7 @@ Disable globally:
 | `mu:before-fetch` | Yes | Fired before fetching. `preventDefault()` aborts the load. |
 | `mu:before-render` | Yes | Fired after fetch, before DOM injection. `detail.html` can be modified. |
 | `mu:after-render` | No | Fired after DOM injection. |
-| `mu:fetch-error` | No | Fired on fetch failure or HTTP error. |
+| `mu:fetch-error` | Yes | Fired on fetch failure or HTTP error. `preventDefault()` disables the [error handling](#error-handling). |
 
 ### Example: run code after each page load
 
@@ -647,9 +669,30 @@ document.addEventListener("mu:before-render", function(e) {
 ```javascript
 document.addEventListener("mu:fetch-error", function(e) {
     if (e.detail.status === 404) {
+        e.preventDefault();
         alert("Page not found");
     }
 });
+```
+
+
+## Error handling
+
+When a request fails (HTTP error or network failure), the `mu:fetch-error` event is fired. Its `detail` object contains `url`, `fetchUrl`, `config`, `sourceElement`, and either `status` and `response`, or `error`. Then:
+
+| Request | Behavior |
+|---|---|
+| Page navigation: GET link or form, or `mu.load()`, in `replace` or `update` mode, with browser history | The URL is loaded natively, so that the browser displays the error page. This also covers redirections to another site. |
+| Back/forward buttons | The page is reloaded natively. |
+| Non-GET form in `replace`, `update` or `patch` mode, with an HTML response | The response is displayed (see [Validation errors](#validation-errors)). |
+| Other cases: triggers, SSE, other modes, non-HTML responses, network failure on a non-GET request... | Nothing more. A non-GET request is never sent again. |
+
+Nothing is loaded natively if the browser is offline.
+
+Call `preventDefault()` on the event to disable this behavior for a request, or disable it globally:
+
+```html
+<script>mu.init({ errorFallback: false });</script>
 ```
 
 
@@ -675,7 +718,7 @@ All attributes support both `mu-*` and `data-mu-*` syntax.
 | `mu-trigger` | Event trigger: `click`, `submit`, `change`, `blur`, `focus`, `load`. |
 | `mu-debounce` | Debounce delay in milliseconds (e.g. `"500"`). |
 | `mu-repeat` | Polling interval in milliseconds (e.g. `"5000"`). |
-| `mu-confirm` | Show a confirmation dialog before loading. |
+| `mu-confirm` | Show a confirmation dialog before loading (links, forms and triggers). |
 | `mu-confirm-quit` | *(Forms)* Prompt before leaving if the form has been modified. |
 | `mu-validate` | *(Forms)* Name of a JS validation function. Must return `true`/`false`. |
 | `mu-patch-target` | *(Patch fragments)* CSS selector of the target node. |
@@ -712,6 +755,7 @@ mu.init({
 | `prefetchTtl` | number | `3000` | Prefetch cache TTL in milliseconds. |
 | `morph` | bool | `true` | Enable DOM morphing (requires idiomorph or custom morph function). |
 | `transition` | bool | `true` | Enable View Transitions API. |
+| `errorFallback` | bool | `true` | Native navigation on failure, display of error responses to forms. |
 | `confirmQuitText` | string | `"Are you sure you want to leave this page?"` | Quit-page confirmation message. |
 
 
