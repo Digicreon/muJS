@@ -816,7 +816,7 @@ mu.setMorph(function(target, html, opts) {
 | Browser | Version | Release date |
 |---|---|---|
 | Chrome Android | 66+ | April 2018 |
-| Safari iOS | 11.3+ | March 2018 |
+| Safari iOS | 12.2+ | March 2019 |
 | Firefox Android | 57+ | November 2017 |
 | Opera Mobile | 47+ | May 2018 |
 

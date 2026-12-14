@@ -8,6 +8,7 @@
 - **Website**: https://mujs.org (domain owned)
 - **Related project**: µCSS (mucss.org, CSS framework derived from PicoCSS)
 - **npm package**: `@digicreon/mujs`
+- **Current version**: 1.6.0
 - **License**: MIT
 - **Author**: Digicreon (https://github.com/Digicreon)
 - **Predecessor**: Vik (https://github.com/Digicreon/Vik) — this is a full rewrite, not a refactor
@@ -63,7 +64,7 @@ These conventions come from the original Vik codebase and MUST be followed stric
 - `<form>` with `onsubmit` attribute
 - External URLs (resolved via `_resolveUrl`)
 
-Modifier keys (ctrl, meta, shift, alt) on click are also ignored, allowing native browser behavior (open in new tab, etc.).
+Modifier keys (ctrl, meta, shift, alt) on click are also ignored, allowing native browser behavior (open in new tab, etc.). Clicks and submissions on which another script already called `preventDefault()` are ignored too.
 
 `mu="true"` (or `data-mu="true"`) forces processing (it overrides the URL check). With `processLinks: false` (or `processForms: false`), `_isAllowed()` lets only the links (or forms) carrying `mu="true"` through: click, submit and prefetch handlers all check it, so µJS can be enabled on a few elements of a site without changing its other links.
 
@@ -148,6 +149,9 @@ DOM morphing (preserving focus, scroll, video state during replace/update) is:
 - GET forms: data serialized as query string, behaves like a link
 - Non-GET forms (POST, PUT, PATCH, DELETE): data sent as `URLSearchParams` (`application/x-www-form-urlencoded`) by default, or `FormData` (`multipart/form-data`) if the form has `enctype="multipart/form-data"`. History disabled by default
 - `mu-method` attribute overrides the form's `method` attribute (supports `put`, `patch`, `delete`)
+- The `formaction`, `formmethod`, `formenctype` and `formnovalidate` attributes of the submit button are respected, as well as the `novalidate` attribute of the form. A submit button with `formtarget` and `method="dialog"` forms are left to the browser
+- GET forms: like browsers, the query string of `action` is replaced by the form data; the query string of `mu-url` is kept
+- `mu-confirm` works on links, forms and triggers
 - Submit button name/value: included in form data via `e.submitter` (modern browsers) with fallback to `mu._submitter` (tracked via click event delegation) for older browsers
 - Quit-page confirmation via `mu-confirm-quit` attribute on `<form>` (uses `input` event delegation)
 
@@ -211,6 +215,17 @@ Defaults depend on mode and context:
 ## Versioning
 
 Even minor version numbers (1.2, 1.4, 1.6…) indicate stable releases. Odd minor versions (1.3, 1.5…) are reserved for development/unstable.
+
+The website (`/home/http/Digicreon/www.mujs.org`) marks the features added after 1.4.8 with "since version 1.6.0". New features must be marked the same way with the version that introduces them. Version numbers and SRI hashes on the website are updated by `make site`, after publication.
+
+### Version 1.6.0
+
+- `errorFallback` option: failed navigations and non-HTML documents are loaded natively, HTML error responses to non-GET forms are displayed; `mu:fetch-error` is cancelable
+- `mu="true"` processes a link or form when `processLinks` / `processForms` is `false`
+- ES module (`dist/mu.mjs`, `exports` field in package.json)
+- `Accept` header, submit button attributes (`formaction`...), GET form query strings, `mu-confirm` on forms and triggers
+- Fixes: trigger bindings, late responses, polling, scripts executed once and only in the rendered content, prefetch cache per URL and mode, `<body>` source
+- Non-regression tests (`make test`), Makefile targets `version`, `verify`, `release`, `site`
 
 ## Build
 
@@ -282,6 +297,7 @@ beyond click/submit. Supports debounce and polling.
 - Elements marked with `_mu_bound = true` to prevent duplicate binding
 - Polling via `setInterval`, stored as `el._mu_interval`, cleaned up by `_cleanupTriggers`
 - Non-click/submit triggers default to history=false, scroll=false
+- Fields (`<input>`, `<textarea>`, `<select>`) send their value (or the data of their form). Requests are numbered per element (`_mu_seq`) so that a late response never overwrites a more recent one
 
 ## Server-Sent Events (SSE)
 
