@@ -60,6 +60,21 @@ test("elements that must not be processed", async function() {
 	assert.ok((await env.page.eval(run.replace("SEL", ".yes"))).every(function(v) { return (v); }));
 });
 
+test("with processLinks set to false, only the links with mu=\"true\" are processed", async function() {
+	env.route("/a", env.html('<a id="y" href="/b" mu="true">b</a><a id="d" href="/b" data-mu="true">b</a><a id="n" href="/c">c</a>', {init: {processLinks: false}}));
+	env.route("/b", env.html('<p id="b">B</p>'));
+	env.route("/c", env.html('<p id="c">C</p>'));
+	await env.open("/a");
+	assert.deepEqual(await env.page.eval("['#y', '#d', '#n'].map(function(s) { return (mu._isAllowed(document.querySelector(s))); })"), [true, true, false]);
+	await env.click("#y");
+	await env.page.until("document.querySelector('#b')");
+	assert.ok(await env.sameDocument());
+	await env.open("/a");
+	await env.click("#n");
+	await env.page.until("document.querySelector('#c')");
+	assert.ok(!(await env.sameDocument()));
+});
+
 test("a click already handled by another script is ignored", async function() {
 	env.route("/a", env.html('<a id="l" href="/b">b</a>'));
 	env.route("/b", env.html("B"));

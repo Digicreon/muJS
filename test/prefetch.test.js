@@ -25,6 +25,18 @@ test("links that must not be prefetched", async function() {
 	assert.equal(env.log.length, 0);
 });
 
+test("with processLinks set to false, only the links with mu=\"true\" are prefetched", async function() {
+	env.route("/a", env.html('<a id="n" href="/c">c</a><a id="y" href="/b" mu="true">b</a>', {init: {processLinks: false}}));
+	env.route("/b", env.html('<p id="b">B</p>'));
+	await env.open("/a");
+	await env.fire("#n", "mouseover");
+	await env.sleep(100);
+	assert.equal(env.log.length, 0);
+	await env.fire("#y", "mouseover");
+	await env.received("/b");
+	assert.equal(env.requests("/b")[0].headers["x-mu-prefetch"], "1");
+});
+
 test("a prefetched redirection sets the final URL", async function() {
 	env.route("/a", env.html('<a id="l" href="/r">b</a>'));
 	env.route("/r", {status: 302, headers: {Location: "/b"}});

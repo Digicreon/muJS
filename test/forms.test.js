@@ -18,6 +18,24 @@ test("GET form", async function() {
 	assert.equal(await env.page.eval("location.search"), "?b=%C3%A9+2&go=1");
 });
 
+test("with processForms set to false, only the forms with mu=\"true\" are processed", async function() {
+	env.route("/q", env.html('<p id="q">Q</p>'));
+	env.route("/a", env.html('<form id="y" action="/q" mu="true"><button>x</button></form><form id="d" action="/q" data-mu="true"><button>x</button></form><form id="n" action="/q"><button>x</button></form>', {init: {processForms: false}}));
+	await env.open("/a");
+	assert.deepEqual(await env.page.eval("['#y', '#d', '#n'].map(function(s) { return (mu._isAllowed(document.querySelector(s))); })"), [true, true, false]);
+	await env.click("#y button");
+	await env.page.until("document.querySelector('#q')");
+	assert.ok(await env.sameDocument());
+	await env.open("/a");
+	await env.click("#d button");
+	await env.page.until("document.querySelector('#q')");
+	assert.ok(await env.sameDocument());
+	await env.open("/a");
+	await env.click("#n button");
+	await env.page.until("document.querySelector('#q')");
+	assert.ok(!(await env.sameDocument()));
+});
+
 test("the query string of a GET form is replaced", async function() {
 	env.route("/q", env.html('<p id="q">Q</p>'));
 	await submit('<form action="/q?a=1&b=1#h"><input name="b" value="2"><button>x</button></form>');

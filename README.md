@@ -161,6 +161,20 @@ To replace only a fragment of the page instead of the whole body:
 
 This fetches `/about`, extracts the `#content` element from the response, and replaces the current `#content` with it.
 
+To use µJS on a few links only, without changing the rest of the site, disable the automatic processing and enable each link with `mu="true"`:
+
+```html
+<script>mu.init({ processLinks: false, processForms: false });</script>
+
+<!-- Normal link, loaded by the browser -->
+<a href="/about">About</a>
+
+<!-- Link handled by µJS -->
+<a href="/news?page=2" mu="true" mu-target="#news" mu-source="#news">More news</a>
+```
+
+The same applies to forms with `processForms: false`.
+
 
 ## Modes
 
@@ -702,6 +716,7 @@ All attributes support both `mu-*` and `data-mu-*` syntax.
 
 | Attribute | Description |
 |---|---|
+| `mu` | `true` to process the element even when `processLinks` / `processForms` is `false`; `false` to disable µJS on it. |
 | `mu-disabled` | Disable µJS on this element. |
 | `mu-mode` | Injection mode (`replace`, `update`, `prepend`, `append`, `before`, `after`, `remove`, `none`, `patch`). |
 | `mu-target` | CSS selector for the target node in the current page. |
@@ -741,8 +756,8 @@ mu.init({
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `processLinks` | bool | `true` | Intercept `<a>` tags. |
-| `processForms` | bool | `true` | Intercept `<form>` tags. |
+| `processLinks` | bool | `true` | Intercept `<a>` tags. When `false`, only links with `mu="true"` are intercepted. |
+| `processForms` | bool | `true` | Intercept `<form>` tags. When `false`, only forms with `mu="true"` are intercepted. |
 | `history` | bool | `true` | Add URL to browser history. |
 | `mode` | string | `"replace"` | Default injection mode. |
 | `target` | string | `"body"` | Default target CSS selector. |

@@ -65,6 +65,8 @@ These conventions come from the original Vik codebase and MUST be followed stric
 
 Modifier keys (ctrl, meta, shift, alt) on click are also ignored, allowing native browser behavior (open in new tab, etc.).
 
+`mu="true"` (or `data-mu="true"`) forces processing (it overrides the URL check). With `processLinks: false` (or `processForms: false`), `_isAllowed()` lets only the links (or forms) carrying `mu="true"` through: click, submit and prefetch handlers all check it, so µJS can be enabled on a few elements of a site without changing its other links.
+
 ### Attributes: mu-* with data-mu-* fallback
 All HTML attributes use the `mu-` prefix (e.g. `mu-mode`, `mu-target`). The `data-mu-` variant is also supported for W3C validation. The helper function `_attr(el, name)` checks both.
 
