@@ -1,6 +1,6 @@
 {
 	"name": "@digicreon/mujs",
-	"version": "1.4.8",
+	"version": "1.6.0",
 	"description": "Lightweight AJAX navigation library",
 	"main": "dist/mu.min.js",
 	"module": "dist/mu.mjs",

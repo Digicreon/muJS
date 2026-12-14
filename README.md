@@ -82,13 +82,13 @@ With [Subresource Integrity](https://developer.mozilla.org/en-US/docs/Web/Securi
 
 ```html
 <!-- unpkg -->
-<script src="https://unpkg.com/@digicreon/mujs@1.4.8/dist/mu.min.js"
-        integrity="sha384-x9kao8F430kRoLUGlLYGRC2FPo+rCsVlMUItQA1zbf0ZsIcht6wv8nikdx/Prqh2"
+<script src="https://unpkg.com/@digicreon/mujs@1.6.0/dist/mu.min.js"
+        integrity="sha384-l2XgKsRXm7fBUUBxf+NRVmmKckAOQsKUmvQFeQfxSiLWZQP78ZkBEwxUwG7eg11B"
         crossorigin="anonymous"></script>
 
 <!-- jsDelivr -->
-<script src="https://cdn.jsdelivr.net/npm/@digicreon/mujs@1.4.8/dist/mu.min.js"
-        integrity="sha384-x9kao8F430kRoLUGlLYGRC2FPo+rCsVlMUItQA1zbf0ZsIcht6wv8nikdx/Prqh2"
+<script src="https://cdn.jsdelivr.net/npm/@digicreon/mujs@1.6.0/dist/mu.min.js"
+        integrity="sha384-l2XgKsRXm7fBUUBxf+NRVmmKckAOQsKUmvQFeQfxSiLWZQP78ZkBEwxUwG7eg11B"
         crossorigin="anonymous"></script>
 
 <script>mu.init();</script>
